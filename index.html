@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Floating flower garden · sivant raj</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,400;1,500&family=Great+Vibes&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      background: #02030a;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #ui {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left, 12px));
+      top: max(12px, env(safe-area-inset-top, 12px));
+      z-index: 2;
+      display: flex;
+      gap: 8px;
+    }
+
+    button {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 198, 230, 0.28);
+      background: rgba(27, 15, 31, 0.72);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffe6f4;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.2s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    button:hover {
+      background: rgba(45, 22, 52, 0.86);
+      border-color: rgba(255, 198, 230, 0.55);
+      box-shadow: 0 6px 24px rgba(255, 122, 217, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    button:focus-visible {
+      outline: 2px solid #ffc6e6;
+      outline-offset: 2px;
+    }
+
+    #status {
+      position: fixed;
+      left: max(12px, env(safe-area-inset-left, 12px));
+      top: calc(max(12px, env(safe-area-inset-top, 12px)) + 52px);
+      z-index: 2;
+      background: rgba(27, 15, 31, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #ffc6e6;
+      border: 1px solid rgba(255, 198, 230, 0.25);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 13px;
+      max-width: min(320px, calc(100vw - 24px));
+      display: none;
+    }
+
+    #status.error {
+      color: #ffb4b4;
+      border-color: rgba(255, 120, 140, 0.45);
+    }
+
+    #message-overlay {
+      position: fixed;
+      left: 50%;
+      bottom: clamp(24px, 5vh, 48px);
+      transform: translate(-50%, 14px);
+      width: min(90vw, 620px);
+      padding: 14px 22px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 2;
+      border-radius: 16px;
+      background: radial-gradient(ellipse at center, rgba(16, 7, 22, 0.62) 0%, rgba(16, 7, 22, 0.25) 65%, transparent 100%);
+      opacity: 0;
+      transition: opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #message-overlay.visible {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    #message-text {
+      margin: 0;
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      font-style: italic;
+      font-weight: 500;
+      font-size: clamp(1.1rem, 2.6vw, 1.65rem);
+      line-height: 1.55;
+      letter-spacing: 0.02em;
+      color: #ffe6f4;
+      text-shadow: 0 2px 14px rgba(255, 122, 217, 0.38), 0 1px 4px rgba(0, 0, 0, 0.85);
+      white-space: pre-line;
+      overflow-wrap: break-word;
+    }
+
+    #message-overlay.visible #message-text {
+      animation: messageGlow 4.5s ease-in-out infinite;
+    }
+
+    @keyframes messageGlow {
+
+      0%,
+      100% {
+        text-shadow: 0 2px 14px rgba(255, 122, 217, 0.35), 0 1px 4px rgba(0, 0, 0, 0.85);
+      }
+
+      50% {
+        text-shadow: 0 2px 22px rgba(255, 198, 230, 0.6), 0 1px 4px rgba(0, 0, 0, 0.85);
+      }
+    }
+
+    @media (max-width: 600px) {
+      #message-overlay {
+        position: fixed;
+        left: 50%;
+        bottom: clamp(24px, 5vh, 48px);
+        transform: translate(-50%, 14px);
+        width: min(90vw, 620px);
+        padding: 14px 22px;
+        text-align: center;
+        pointer-events: none;
+        z-index: 2;
+        border-radius: 16px;
+        background: radial-gradient(ellipse at center, rgba(16, 7, 22, 0.62) 0%, rgba(16, 7, 22, 0.25) 65%, transparent 100%);
+        opacity: 0;
+        transition: opacity 1.8s cubic-bezier(0.22, 1, 0.36, 1), transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      #message-overlay.visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      #message-text {
+        margin: 0;
+        font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+        font-style: italic;
+        font-weight: 500;
+        font-size: clamp(1.1rem, 2.6vw, 1.65rem);
+        line-height: 1.55;
+        letter-spacing: 0.02em;
+        color: #ffe6f4;
+        text-shadow: 0 2px 14px rgba(255, 122, 217, 0.38), 0 1px 4px rgba(0, 0, 0, 0.85);
+        white-space: pre-line;
+        overflow-wrap: break-word;
+      }
+
+      #message-overlay.visible #message-text {
+        animation: messageGlow 4.5s ease-in-out infinite;
+      }
+
+      @keyframes messageGlow {
+
+        0%,
+        100% {
+          text-shadow: 0 2px 14px rgba(255, 122, 217, 0.35), 0 1px 4px rgba(0, 0, 0, 0.85);
+        }
+
+        50% {
+          text-shadow: 0 2px 22px rgba(255, 198, 230, 0.6), 0 1px 4px rgba(0, 0, 0, 0.85);
+        }
+      }
+
+      #credit {
+        position: fixed;
+        right: max(14px, env(safe-area-inset-right, 14px));
+        bottom: max(12px, env(safe-area-inset-bottom, 12px));
+        z-index: 3;
+        font-family: 'Cormorant Garamond', Georgia, serif;
+        font-style: italic;
+        color: #ffd6ec;
+        font-size: 14px;
+        letter-spacing: 0.04em;
+        opacity: .88;
+        text-shadow: 0 1px 8px rgba(255, 140, 210, 0.45), 0 1px 4px rgba(0, 0, 0, 0.9);
+        pointer-events: none;
+      }
+
+      #message-signature {
+        margin: 10px 0 0;
+        font-family: 'Great Vibes', 'Cormorant Garamond', Georgia, cursive;
+        font-size: clamp(1.45rem, 3.2vw, 2.05rem);
+        font-weight: 400;
+        letter-spacing: 0.04em;
+        line-height: 1.25;
+        background: linear-gradient(90deg, #ffd6ec 0%, #fff2c4 50%, #ff9ad5 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        filter: drop-shadow(0 2px 10px rgba(255, 140, 210, 0.55)) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.85));
+      }
+  </style>
+  <script
+    type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+
+<body>
+  <div id="ui"><button id="replay">🌸 Play again</button></div>
+  <div id="status" role="status" aria-live="polite"></div>
+  <div id="message-overlay" aria-live="polite">
+    <p id="message-text"></p>
+    <p id="message-signature">— Sivant Raj</p>
+  </div>
+  <div id="credit">made by Sivant Raj</div>
+  <script type="module">
+    // Floating flower garden: a heart-shaped meadow under a night sky. Every flower blinks like a fairy light,
+    // butterflies fly above them, the camera spirals down from the sky, and then the flowers lift off and
+    // float together into a picture (pick your own photo with the 📷 button). by @arpita_techai
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+    // ---------------------------------------------------------------- personal message (edit this!)
+    const PERSONAL_MESSAGE = `Thanks for being
+my reason to live.`;
+
+    // ---------------------------------------------------------------- settings (change these!)
+    const FLOWERS = 3500;                 // flowers inside the heart
+    const MEADOW = 2500;                  // flowers around the heart
+    const HEART_SIZE = 5;                 // how big the heart is
+    const BLINK_SPEED = 3;                // fairy-light blinks per second
+    const BUTTERFLIES = 70;
+    const FLOWER_COLOURS = ['#ff4f8b', '#ffb03a', '#b45cff', '#4f8bff', '#ff7ad9', '#fff2c4'];
+    const RIM_COLOUR = '#ffffff';         // the flowers on the heart's border
+    const SPIRAL_TIME = 7;                // seconds for the camera to come down
+    const PHOTO_PETALS = 18000;           // petals that build your photo
+
+    // ---------------------------------------------------------------- scene
+    const isMobile = /Mobi|Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(innerWidth, innerHeight) < 600;
+    const getMaxDPR = () => Math.min(devicePixelRatio || 1, isMobile ? 1.5 : 2);
+    const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(getMaxDPR()); renderer.setSize(innerWidth, innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping; document.body.appendChild(renderer.domElement);
+    const scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a); scene.fog = new THREE.FogExp2(0x02030a, 0.035);
+    const camera = new THREE.PerspectiveCamera(45, innerWidth / Math.max(1, innerHeight), 0.05, 300);
+    const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true; controls.enablePan = false; controls.minDistance = 4; controls.maxDistance = 32; controls.maxPolarAngle = Math.PI * 0.48; controls.enabled = false;
+    const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let photoAspect = 1;
+    function getPhotoCameraZ() {
+      const aspect = innerWidth / Math.max(1, innerHeight);
+      if (aspect >= 1) return 12;
+      const targetWidth = Math.max(6, Math.min(9.5, 6 * photoAspect));
+      return Math.min(26, Math.max(12, (targetWidth * 0.62) / (Math.tan(Math.PI / 8) * aspect)));
+    }
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.4, 0.75));
+    composer.addPass(new OutputPass());
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      setStatus('Graphics context paused. Waiting to restore...', true);
+    });
+    renderer.domElement.addEventListener('webglcontextrestored', () => {
+      setStatus('');
+    });
+
+    // ground + stars + moon
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(60, 64), new THREE.MeshBasicMaterial({ color: 0x030805 }));
+    ground.rotation.x = -Math.PI / 2; scene.add(ground);
+    {
+      const p = []; for (let i = 0; i < 3000; i++) { const v = new THREE.Vector3().randomDirection().multiplyScalar(120); v.y = Math.abs(v.y) + 5; p.push(v.x, v.y, v.z); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+      scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xffffff, size: 0.35, fog: false })));
+      const moon = new THREE.Mesh(new THREE.CircleGeometry(4, 48), new THREE.MeshBasicMaterial({ color: 0xfff6e0, fog: false }));
+      moon.position.set(30, 28, -90); moon.lookAt(0, 0, 0); scene.add(moon);
+    }
+
+    // ---------------------------------------------------------------- textures drawn with canvas
+    function flowerTexture() {                       // 4 white flower shapes in a 2x2 atlas (tinted later)
+      const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+      const shapes = [[5, 0.42], [12, 0.2], [8, 0.3], [6, 0.38]];
+      shapes.forEach(([n, w], i) => {
+        const cx = (i % 2) * 128 + 64, cy = Math.floor(i / 2) * 128 + 64;
+        for (let k = 0; k < n; k++) {
+          x.save(); x.translate(cx, cy); x.rotate(k / n * Math.PI * 2);
+          const g = x.createLinearGradient(0, 0, 0, -56); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0.55)');
+          x.fillStyle = g; x.beginPath(); x.ellipse(0, -30, 56 * w, 28, 0, 0, Math.PI * 2); x.fill(); x.restore();
+        }
+        x.fillStyle = '#ffd36b'; x.beginPath(); x.arc(cx, cy, 9, 0, Math.PI * 2); x.fill();
+      });
+      return new THREE.CanvasTexture(c);
+    }
+    function butterflyTexture() {
+      const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+      const g = x.createRadialGradient(64, 64, 4, 64, 64, 60); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgba(255,255,255,0.3)');
+      x.fillStyle = g;
+      for (const s of [-1, 1]) {
+        x.beginPath(); x.ellipse(64 + s * 28, 46, 26, 30, s * 0.5, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.ellipse(64 + s * 22, 86, 18, 22, -s * 0.4, 0, Math.PI * 2); x.fill();
+      }
+      x.fillStyle = '#222'; x.fillRect(61, 36, 6, 60);
+      return new THREE.CanvasTexture(c);
+    }
+
+    // ---------------------------------------------------------------- the heart garden
+    const heart = (t) => [16 * Math.sin(t) ** 3, -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))];
+    const RIM = []; for (let i = 0; i < 200; i++) { const [x, z] = heart(i / 200 * Math.PI * 2); RIM.push([x * HEART_SIZE / 16, z * HEART_SIZE / 16]); }
+    function inHeart(x, z) {                          // is the point inside the heart outline?
+      let inside = false;
+      for (let i = 0, j = RIM.length - 1; i < RIM.length; j = i++) {
+        const [xi, zi] = RIM[i], [xj, zj] = RIM[j];
+        if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) inside = !inside;
+      }
+      return inside;
+    }
+    const pos = [], col = [], dat = [];
+    function addFlower(x, y, z, colour, size, rim) {
+      const c = new THREE.Color(colour); pos.push(x, y, z); col.push(c.r, c.g, c.b);
+      dat.push(size, Math.floor(Math.random() * 4), Math.random(), rim);
+    }
+    for (let i = 0; i < 420; i++) {                   // white border
+      const [hx, hz] = heart(i / 420 * Math.PI * 2); const s = HEART_SIZE / 16;
+      addFlower(hx * s + (Math.random() - 0.5) * 0.2, 0.3, hz * s + (Math.random() - 0.5) * 0.2, RIM_COLOUR, 0.5, 1);
+    }
+    for (let n = 0; n < FLOWERS;) {                   // colourful inside
+      const x = (Math.random() - 0.5) * HEART_SIZE * 2.2, z = (Math.random() - 0.5) * HEART_SIZE * 2.2;
+      if (!inHeart(x, z)) continue; n++;
+      addFlower(x, 0.15 + Math.random() * 0.3, z, FLOWER_COLOURS[n % FLOWER_COLOURS.length], 0.3 + Math.random() * 0.2, 0);
+    }
+    for (let n = 0; n < MEADOW;) {                    // dimmer meadow outside
+      const a = Math.random() * Math.PI * 2, r = HEART_SIZE * 1.3 + Math.random() * 20; const x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (inHeart(x, z)) continue; n++;
+      addFlower(x, 0.15 + Math.random() * 0.2, z, FLOWER_COLOURS[n % FLOWER_COLOURS.length], 0.3 + Math.random() * 0.15, -1);
+    }
+    const U = { uTime: { value: 0 }, uTex: { value: flowerTexture() }, uScale: { value: innerHeight * 1.2 * renderer.getPixelRatio() } };
+    const fg = new THREE.BufferGeometry();
+    fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    fg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    fg.setAttribute('aDat', new THREE.Float32BufferAttribute(dat, 4));
+    const flowers = new THREE.Points(fg, new THREE.ShaderMaterial({
+      uniforms: U, vertexColors: true, transparent: true, depthWrite: false,
+      vertexShader: `attribute vec4 aDat; uniform float uTime, uScale; varying vec3 vCol; varying vec2 vCell; varying float vB;
+    float hash(float n){ return fract(sin(n)*43758.5453); }
+    void main(){
+      vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+      gl_PointSize = min(aDat.x * uScale / -mv.z, 64.);
+      // fairy-light blinking: every flower switches on/off at its own random moments
+      float slot = floor(uTime * ${BLINK_SPEED.toFixed(1)} * (0.7 + aDat.z) + aDat.z * 50.);
+      float on = step(0.45, hash(slot * 13.1 + aDat.z * 91.7));
+      float rim = step(0.5, aDat.w);
+      vB = mix(0.05 + 0.85 * on, 0.9 + 0.15 * sin(uTime * 3. + aDat.z * 20.), rim) * (aDat.w < -0.5 ? 0.6 : 1.);
+      vCol = color; vCell = vec2(mod(aDat.y, 2.), floor(aDat.y / 2.));
+    }`,
+      fragmentShader: `uniform sampler2D uTex; varying vec3 vCol; varying vec2 vCell; varying float vB;
+    void main(){ vec2 uv = (vCell + vec2(gl_PointCoord.x, 1. - gl_PointCoord.y)) / 2.;
+      vec4 t = texture2D(uTex, uv); if (t.a < 0.05) discard; gl_FragColor = vec4(vCol * t.rgb * vB, t.a); }`,
+    }));
+    scene.add(flowers);
+
+    // ---------------------------------------------------------------- butterflies (always a gap above the flowers)
+    const bf = []; const bTex = butterflyTexture();
+    for (let i = 0; i < BUTTERFLIES; i++) {
+      const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: bTex, color: FLOWER_COLOURS[i % FLOWER_COLOURS.length], blending: THREE.AdditiveBlending, depthWrite: false }));
+      m.userData = { r: 1 + Math.random() * HEART_SIZE, a: Math.random() * 6.28, h: 1.3 + Math.random() * 1.2, sp: 0.2 + Math.random() * 0.4, f: 12 + Math.random() * 8 };
+      scene.add(m); bf.push(m);
+    }
+
+    // ---------------------------------------------------------------- flowers that float into a picture
+    const PHOTO_PATH = './recipient.jpg';
+    const FALLBACK_PHOTO_PATH = './assets/recipient.jpg';
+    const statusEl = document.getElementById('status');
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.classList.toggle('error', isError);
+      statusEl.style.display = msg ? 'block' : 'none';
+    }
+
+    let petals = null;
+    function buildPicture(img) {
+      if (!img || !img.naturalWidth || !img.naturalHeight) {
+        setStatus('Could not read photograph dimensions.', true);
+        return false;
+      }
+      if (petals) { scene.remove(petals); petals.geometry.dispose(); petals.material.dispose(); petals = null; }
+      photoAspect = img.naturalWidth / img.naturalHeight;
+      const maxDim = 320;
+      const W = photoAspect >= 1 ? maxDim : Math.max(1, Math.round(maxDim * photoAspect));
+      const H = photoAspect >= 1 ? Math.max(1, Math.round(maxDim / photoAspect)) : maxDim;
+      const PIC = 6;
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H); const px = x.getImageData(0, 0, W, H).data;
+      c.width = 0; c.height = 0;
+      const p = [], from = [], cl = [], d = [];
+      const cols = Math.max(1, Math.round(Math.sqrt(PHOTO_PETALS * photoAspect)));
+      const rows = Math.max(1, Math.round(PHOTO_PETALS / cols));
+      for (let row = 0; row < rows; row++) {
+        for (let colIdx = 0; colIdx < cols; colIdx++) {
+          const u = Math.min(0.999, (colIdx + 0.15 + Math.random() * 0.7) / cols);
+          const v = Math.min(0.999, (row + 0.15 + Math.random() * 0.7) / rows);
+          const i = (Math.floor(v * H) * W + Math.floor(u * W)) * 4;
+          const k = (px[i] + px[i + 1] + px[i + 2]) / 765; if (k < 0.08) continue;   // skip dark background
+          p.push((u - 0.5) * PIC * photoAspect, 1 + (1 - v) * PIC, 0);
+          from.push((Math.random() - 0.5) * HEART_SIZE * 2, 0.3, (Math.random() - 0.5) * HEART_SIZE * 2);
+          cl.push(px[i] / 255, px[i + 1] / 255, px[i + 2] / 255); d.push(0.048 + k * 0.016, Math.floor(Math.random() * 4), Math.random(), 0);
+        }
+      }
+      if (!p.length) {
+        setStatus('Photograph is too dark to form flower particles.', true);
+        return false;
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aFrom', new THREE.Float32BufferAttribute(from, 3));
+      g.setAttribute('color', new THREE.Float32BufferAttribute(cl, 3)); g.setAttribute('aDat', new THREE.Float32BufferAttribute(d, 4));
+      petals = new THREE.Points(g, new THREE.ShaderMaterial({
+        uniforms: { ...U, uGo: { value: 0 }, uWave: { value: REDUCED_MOTION ? 0.06 : 0.25 } }, vertexColors: true, transparent: true, depthWrite: false,
+        vertexShader: `attribute vec3 aFrom; attribute vec4 aDat; uniform float uTime, uScale, uGo, uWave; varying vec3 vCol; varying vec2 vCell;
+      void main(){
+        float w = smoothstep(aDat.z * 0.5, aDat.z * 0.5 + 0.5, uGo);
+        vec3 P = mix(aFrom + vec3(0., w * 4., 0.), position, w * w);
+        P.z += sin(position.x * 1.2 - uTime * 2.) * uWave * w;            // the picture floats like a wave
+        vec4 mv = modelViewMatrix * vec4(P, 1.); gl_Position = projectionMatrix * mv;
+        gl_PointSize = min(aDat.x * uScale / -mv.z, 22.); vCol = color; vCell = vec2(mod(aDat.y, 2.), floor(aDat.y / 2.));
+      }`,
+        fragmentShader: `uniform sampler2D uTex; varying vec3 vCol; varying vec2 vCell;
+      void main(){ vec4 t = texture2D(uTex, (vCell + vec2(gl_PointCoord.x, 1. - gl_PointCoord.y)) / 2.); if (t.a < 0.05) discard;
+        gl_FragColor = vec4(vCol * t.rgb * 0.72, t.a); }`,
+      }));
+      scene.add(petals);
+      return true;
+    }
+
+    let photoLoaded = false;
+    let photoLoading = false;
+    function loadRecipientPhoto() {
+      if (photoLoaded || photoLoading) return;
+      photoLoading = true;
+      setStatus('Loading photograph...');
+      const img = new Image();
+      const handleReady = () => {
+        photoLoading = false;
+        try {
+          if (buildPicture(img)) {
+            photoLoaded = true;
+            setStatus('');
+            const elapsed = (performance.now() - start) / 1000;
+            if (elapsed >= SPIRAL_TIME) {
+              start = performance.now() - SPIRAL_TIME * 1000;
+              controls.enabled = false;
+            }
+          }
+        } catch (err) {
+          console.error('Failed to process photograph:', err);
+          setStatus('Could not process assets/recipient.jpg.', true);
+        }
+      };
+      img.onload = () => {
+        if (typeof img.decode === 'function') {
+          img.decode().then(handleReady, handleReady);
+        } else {
+          handleReady();
+        }
+      };
+      let triedFallback = false;
+      img.onerror = () => {
+        if (!triedFallback) {
+          triedFallback = true;
+          img.src = FALLBACK_PHOTO_PATH;
+          return;
+        }
+        photoLoading = false;
+        setStatus('Could not load recipient.jpg. Please ensure the file exists.', true);
+      };
+      img.src = PHOTO_PATH;
+    }
+
+    // ---------------------------------------------------------------- camera: spiral down from the sky
+    const messageOverlay = document.getElementById('message-overlay');
+    const messageTextEl = document.getElementById('message-text');
+    const formattedMessage = PERSONAL_MESSAGE.trim();
+    messageTextEl.textContent = formattedMessage;
+    let messageShown = false;
+    function setMessageVisible(show) {
+      const shouldShow = Boolean(show && formattedMessage);
+      if (messageShown === shouldShow) return;
+      messageShown = shouldShow;
+      messageOverlay.classList.toggle('visible', shouldShow);
+    }
+
+    let start = performance.now();
+    loadRecipientPhoto();
+    document.getElementById('replay').onclick = () => {
+      start = performance.now();
+      controls.enabled = false;
+      controls.target.set(0, 0.4, 0);
+      setMessageVisible(false);
+    };
+    function cameraAt(t) {
+      const k = Math.min(t / SPIRAL_TIME, 1), e = 1 - (1 - k) ** 2.2;
+      const a = REDUCED_MOTION ? 0 : -Math.PI * 2 * (1 - e);
+      const r = 1 + 9 * e, h = 1.2 + (REDUCED_MOTION ? 12 : 34) * (1 - e) ** 1.5;
+      camera.position.set(Math.sin(a) * r, h, Math.cos(a) * r); camera.lookAt(0, 0.4 * e, 0);
+    }
+
+    addEventListener('resize', () => {
+      const pr = getMaxDPR();
+      renderer.setPixelRatio(pr);
+      camera.aspect = innerWidth / Math.max(1, innerHeight); camera.updateProjectionMatrix();
+      renderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight); U.uScale.value = innerHeight * 1.2 * pr;
+    });
+    renderer.setAnimationLoop(() => {
+      const t = (performance.now() - start) / 1000, T = performance.now() / 1000; U.uTime.value = T;
+      const END = SPIRAL_TIME + (petals ? 3 : 0);
+      const photoZ = getPhotoCameraZ();
+      if (t < SPIRAL_TIME) cameraAt(t);
+      else if (t < END) {                          // rise up and look at the floating picture
+        cameraAt(SPIRAL_TIME); const k = (t - SPIRAL_TIME) / 3, e = k * k * (3 - 2 * k);
+        camera.position.lerp(new THREE.Vector3(0, 4, photoZ), e); camera.lookAt(0, 0.4 + 3.6 * e, 0);
+      } else if (!controls.enabled) {
+        if (petals) { camera.position.set(0, 4, photoZ); controls.target.set(0, 4, 0); } else controls.target.set(0, 0.4, 0);
+        controls.enabled = true;
+      }
+      if (petals && t >= END) setMessageVisible(true);
+      if (petals) petals.material.uniforms.uGo.value = Math.max(0, (t - SPIRAL_TIME) / 3);
+      const flapScale = REDUCED_MOTION ? 0.3 : 1;
+      for (const b of bf) {                        // flutter in circles above the garden
+        const u = b.userData, a = u.a + T * u.sp * (REDUCED_MOTION ? 0.4 : 1);
+        b.position.set(Math.cos(a) * u.r, u.h + Math.sin(T * 1.3 + u.a) * 0.2 * flapScale, Math.sin(a) * u.r);
+        const flap = 0.35 + 0.65 * Math.abs(Math.sin(T * u.f * flapScale)); b.scale.set(0.35 * flap, 0.3, 1);
+      }
+      if (controls.enabled) controls.update();
+      composer.render();
+    });
+  </script>
+</body>
+
+</html>
