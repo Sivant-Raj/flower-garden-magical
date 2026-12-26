@@ -240,7 +240,8 @@
 </head>
 
 <body>
-  <div id="ui"><button id="replay">🌸 Play again</button></div>
+  <div id="ui"><button id="replay">🌸 Play again</button><button id="audio-toggle" aria-label="Toggle music" title="Toggle music">🎵</button></div>
+  <audio id="bgm" src="./music.mp3" loop preload="auto" playsinline></audio>
   <div id="status" role="status" aria-live="polite"></div>
   <div id="message-overlay" aria-live="polite">
     <p id="message-text"></p>
@@ -526,11 +527,49 @@ my reason to live.`;
 
     let start = performance.now();
     loadRecipientPhoto();
+
+    const bgm = document.getElementById('bgm');
+    const audioToggle = document.getElementById('audio-toggle');
+    bgm.volume = 0.7;
+    let userMuted = false;
+
+    function updateAudioButton() {
+      audioToggle.textContent = (!userMuted && !bgm.paused) ? '🎵' : '🔇';
+    }
+
+    function tryPlayAudio() {
+      if (userMuted || !bgm.paused) return;
+      const p = bgm.play();
+      if (p && typeof p.then === 'function') {
+        p.then(updateAudioButton).catch(() => updateAudioButton());
+      } else {
+        updateAudioButton();
+      }
+    }
+
+    tryPlayAudio();
+    for (const evt of ['pointerdown', 'touchstart', 'keydown']) {
+      addEventListener(evt, tryPlayAudio, { once: true, passive: true });
+    }
+
+    audioToggle.onclick = (e) => {
+      e.stopPropagation();
+      if (bgm.paused) {
+        userMuted = false;
+        bgm.play().then(updateAudioButton).catch(() => updateAudioButton());
+      } else {
+        userMuted = true;
+        bgm.pause();
+        updateAudioButton();
+      }
+    };
+
     document.getElementById('replay').onclick = () => {
       start = performance.now();
       controls.enabled = false;
       controls.target.set(0, 0.4, 0);
       setMessageVisible(false);
+      tryPlayAudio();
     };
     function cameraAt(t) {
       const k = Math.min(t / SPIRAL_TIME, 1), e = 1 - (1 - k) ** 2.2;
